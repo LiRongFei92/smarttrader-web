@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartTrader - 智能交易分析看板</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">📊 SmartTrader v2</div>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-market="stock">A股</button>
+                <button class="nav-tab" data-market="crypto">加密货币</button>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div class="time-display" id="timeDisplay">--:--:--</div>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- 搜索栏 -->
+        <div class="search-section">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="搜索股票名称/代码 或 币种..." autocomplete="off">
+                <button class="search-btn" id="searchBtn">查询</button>
+            </div>
+            <div class="search-suggestions" id="suggestions"></div>
+        </div>
+
+        <!-- 行情栏（含名称显示） -->
+        <div class="ticker-bar" id="tickerBar">
+            <div class="ticker-loading">加载中...</div>
+        </div>
+
+        <!-- 操作面板 -->
+        <div class="dashboard">
+            <!-- 左侧: K线图 -->
+            <div class="chart-panel main-chart">
+                <div class="panel-header">
+                    <div class="panel-header-left">
+                        <h2 id="chartTitle">K 线图</h2>
+                        <span class="chart-subtitle" id="chartSubtitle"></span>
+                    </div>
+                    <div class="chart-controls">
+                        <div class="timeframe-group" id="timeframeGroup">
+                            <button class="tf-btn" data-tf="5m">5分</button>
+                            <button class="tf-btn" data-tf="15m">15分</button>
+                            <button class="tf-btn active" data-tf="1h">1小时</button>
+                            <button class="tf-btn" data-tf="1d">日线</button>
+                        </div>
+                        <div class="chart-btn-group" id="daysGroup">
+                            <button class="chart-btn active" data-days="30">1月</button>
+                            <button class="chart-btn" data-days="90">3月</button>
+                            <button class="chart-btn" data-days="180">6月</button>
+                            <button class="chart-btn" data-days="365">1年</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container" id="klineChart"></div>
+            </div>
+
+            <!-- 右侧: 分析面板 -->
+            <div class="right-panel">
+                <!-- 技术信号 -->
+                <div class="signal-card">
+                    <h3>📊 技术信号</h3>
+                    <div class="signal-grid">
+                        <div class="signal-item"><span class="signal-label">趋势</span><span class="signal-value" id="signalTrend">--</span></div>
+                        <div class="signal-item"><span class="signal-label">MACD</span><span class="signal-value" id="signalMacd">--</span></div>
+                        <div class="signal-item"><span class="signal-label">RSI</span><span class="signal-value" id="signalRsi">--</span></div>
+                        <div class="signal-item"><span class="signal-label">KDJ</span><span class="signal-value" id="signalKdj">--</span></div>
+                    </div>
+                </div>
+
+                <!-- 价格卡片 -->
+                <div class="price-card">
+                    <div class="price-header">
+                        <span class="price-label" id="priceLabel">当前价格</span>
+                        <span class="price-value" id="priceValue">--</span>
+                    </div>
+                    <div class="price-change" id="priceChange">--</div>
+                    <div class="price-details">
+                        <div class="price-detail-item"><span>最高</span><span id="priceHigh">--</span></div>
+                        <div class="price-detail-item"><span>最低</span><span id="priceLow">--</span></div>
+                        <div class="price-detail-item"><span>开盘</span><span id="priceOpen">--</span></div>
+                        <div class="price-detail-item"><span>成交量</span><span id="priceVolume">--</span></div>
+                    </div>
+                </div>
+
+                <!-- 操作区间建议 -->
+                <div class="signal-card trade-suggestion" id="tradeSuggestion">
+                    <h3>🎯 操作区间建议</h3>
+                    <div class="trade-grid">
+                        <div class="trade-item">
+                            <span class="signal-label">支撑位</span>
+                            <span class="trade-value" id="tradeSupport">--</span>
+                        </div>
+                        <div class="trade-item">
+                            <span class="signal-label">压力位</span>
+                            <span class="trade-value" id="tradeResistance">--</span>
+                        </div>
+                        <div class="trade-item full-width">
+                            <span class="signal-label">买入区间</span>
+                            <span class="trade-value bullish" id="tradeBuyZone">--</span>
+                        </div>
+                        <div class="trade-item full-width">
+                            <span class="signal-label">目标位</span>
+                            <span class="trade-value" id="tradeTarget">--</span>
+                        </div>
+                        <div class="trade-item full-width">
+                            <span class="signal-label">止损位</span>
+                            <span class="trade-value bearish" id="tradeStopLoss">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 合约建议（仅加密货币） -->
+                <div class="signal-card contract-card" id="contractCard" style="display:none">
+                    <h3>📜 合约建议</h3>
+                    <div class="contract-direction" id="contractDirection">--</div>
+                    <div class="contract-badge-row">
+                        <span class="contract-badge" id="contractLeverage">--</span>
+                        <span class="contract-badge" id="contractRR">--</span>
+                        <span class="contract-badge" id="contractScore">--</span>
+                    </div>
+                    <div class="contract-details">
+                        <div class="contract-row"><span>🎯 精确入场</span><span class="hl-entry" id="contractEntryPrecise">--</span></div>
+                        <div class="contract-row"><span>入场区间</span><span id="contractEntryRange">--</span></div>
+                        <div class="contract-row"><span>🎯 目标位</span><span class="hl-target" id="contractTarget">--</span></div>
+                        <div class="contract-row"><span>目标位2</span><span id="contractTarget2">--</span></div>
+                        <div class="contract-row"><span>🛑 止损位</span><span class="hl-stoploss" id="contractStopLoss">--</span></div>
+                        <div class="contract-row reason-row"><span>📋 依据</span><span id="contractReason">--</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 指标图表 -->
+        <div class="indicators-row">
+            <div class="chart-panel indicator-chart"><h3>📈 MACD</h3><div class="chart-container-sm" id="macdChart"></div></div>
+            <div class="chart-panel indicator-chart"><h3>📉 RSI</h3><div class="chart-container-sm" id="rsiChart"></div></div>
+            <div class="chart-panel indicator-chart"><h3>💹 KDJ</h3><div class="chart-container-sm" id="kdjChart"></div></div>
+        </div>
+
+        <!-- 优选汇总区域 -->
+        <div class="curated-section">
+            <div class="section-header">
+                <h2>🏆 优选汇总</h2>
+                <div class="curated-tabs">
+                    <button class="curated-tab active" data-curated="stocks">优选 A 股</button>
+                    <button class="curated-tab" data-curated="crypto">优选 币圈</button>
+                </div>
+            </div>
+            <div class="curated-grid" id="curatedGrid">
+                <div class="curated-loading">加载中...</div>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="footer-info">
+            <p>数据源: OKX(加密货币) / 腾讯财经(A股) | 支持周期: 5分/15分/1小时/日线</p>
+            <p class="update-time">🔄 最后更新: <span id="lastUpdateTime">--:--:--</span></p>
+            <p class="public-url">📱 外网访问: <a href="{{ tunnel_url or 'https://smarttrader.serveousercontent.com' }}" target="_blank">{{ tunnel_url or 'https://smarttrader.serveousercontent.com' }}</a> <span style="color:var(--text-muted);font-size:10px">(运行 python tunnel_manager.py 启动隧道)</span></p>
+            <p class="disclaimer">⚠️ 以上仅供参考，不构成投资建议，投资有风险，入市需谨慎</p>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

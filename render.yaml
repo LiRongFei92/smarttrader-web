@@ -1,0 +1,13 @@
+# Render.com 部署配置
+services:
+  - type: web
+    name: smarttrader
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/stock/000001/realtime
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: RENDER
+        value: "true"
